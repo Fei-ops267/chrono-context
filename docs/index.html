@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Chrono Context — 跨时间上下文追踪系统，将 Claude Code 会话历史结构化同步到 Obsidian">
+  <meta name="keywords" content="obsidian, claude, ai, markdown, knowledge-base, context">
+  <meta property="og:title" content="Chrono Context 🧠⏳">
+  <meta property="og:description" content="跨时间上下文追踪系统 — 将 Claude Code 会话历史结构化同步到 Obsidian">
+  <meta property="og:url" content="https://fei-ops267.github.io/chrono-context">
+  <meta name="theme-color" content="#7c3aed">
+  <title>Chrono Context 🧠⏳ — 跨时间上下文追踪系统</title>
+  <style>
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --surface-light: #252540;
+      --primary: #7c3aed;
+      --primary-glow: rgba(124, 58, 237, 0.3);
+      --accent: #06b6d4;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --border: #2d2d4a;
+      --radius: 12px;
+      --radius-lg: 20px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    .bg-grid {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image:
+        radial-gradient(circle at 20% 50%, rgba(124, 58, 237, 0.08) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.06) 0%, transparent 50%),
+        radial-gradient(circle at 50% 80%, rgba(124, 58, 237, 0.05) 0%, transparent 50%);
+      z-index: -1;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Hero Section */
+    .hero {
+      padding: 100px 0 60px;
+      text-align: center;
+      position: relative;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 6px 18px;
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .hero-badge .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+      animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 16px;
+      letter-spacing: -1px;
+    }
+
+    .hero p {
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto 32px;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 28px;
+      border-radius: 50px;
+      font-size: 16px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 20px var(--primary-glow);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px var(--primary-glow);
+    }
+
+    .btn-secondary {
+      background: var(--surface-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: var(--surface);
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Stats */
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      margin-top: 48px;
+      flex-wrap: wrap;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-item .num {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-item .label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Section */
+    .section {
+      padding: 80px 0;
+    }
+
+    .section-title {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 40px;
+      text-align: center;
+    }
+
+    .section-title span {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Features Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      transition: all 0.3s ease;
+    }
+
+    .feature-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 30px rgba(124, 58, 237, 0.1);
+    }
+
+    .feature-card .icon {
+      font-size: 32px;
+      margin-bottom: 16px;
+    }
+
+    .feature-card h3 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .feature-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Architecture */
+    .arch-diagram {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      text-align: center;
+    }
+
+    .arch-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .arch-node {
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 28px;
+      min-width: 140px;
+      transition: all 0.3s;
+    }
+
+    .arch-node:hover {
+      border-color: var(--primary);
+    }
+
+    .arch-node .node-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .arch-node .node-label {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .arch-node .node-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .arch-arrow {
+      font-size: 24px;
+      color: var(--text-muted);
+    }
+
+    /* Quick Start */
+    .code-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      position: relative;
+      overflow-x: auto;
+    }
+
+    .code-block pre {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .code-block .comment { color: #6b7280; }
+    .code-block .keyword { color: #a78bfa; }
+    .code-block .string { color: #34d399; }
+    .code-block .path { color: #f472b6; }
+
+    /* Steps */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .step {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .step-number {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .step-content h3 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .step-content p {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    footer .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    footer .footer-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+
+    footer .footer-links a:hover {
+      color: var(--text);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .arch-flow {
+        flex-direction: column;
+      }
+      .arch-arrow {
+        transform: rotate(90deg);
+      }
+      .stats {
+        gap: 24px;
+      }
+      .hero {
+        padding: 60px 0 40px;
+      }
+      .section {
+        padding: 48px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-badge">
+        <span class="dot"></span>
+        v1.0.0 · MIT License · Open Source
+      </div>
+      <h1>Chrono Context 🧠⏳</h1>
+      <p>
+        将 Claude Code 的每次会话自动沉淀为结构化知识，<br>
+        在 Obsidian 中跨时间追踪、关联、接续——<br>
+        你的 AI 对话不再是一次性的。
+      </p>
+      <div class="hero-actions">
+        <a href="https://github.com/Fei-ops267/chrono-context" class="btn btn-primary">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12 24 5.37 18.63 0 12 0z"/></svg>
+          GitHub
+        </a>
+        <a href="#start" class="btn btn-secondary">
+          快速开始 →
+        </a>
+        <a href="https://github.com/Fei-ops267/chrono-context/discussions" class="btn btn-outline">
+          💬 Discussions
+        </a>
+      </div>
+
+      <div class="stats">
+        <div class="stat-item">
+          <div class="num">0</div>
+          <div class="label">依赖项</div>
+        </div>
+        <div class="stat-item">
+          <div class="num">纯 MD</div>
+          <div class="label">文件格式</div>
+        </div>
+        <div class="stat-item">
+          <div class="num">MIT</div>
+          <div class="label">开源协议</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">✨ <span>核心特性</span></h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="icon">🧠</div>
+          <h3>自动存档</h3>
+          <p>Claude Code 会话结束自动生成结构化 MD 文件，无需手动操作</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🔗</div>
+          <h3>双向链接</h3>
+          <p>使用 Obsidian [[wikilink]]，点击即跳转关联内容，知识自然生长</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">📊</div>
+          <h3>图谱视图</h3>
+          <p>Obsidian Graph View 可视化所有会话与项目的关联关系</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🔍</div>
+          <h3>全文搜索</h3>
+          <p>Obsidian 原生搜索，Ctrl+Shift+F 直达任何历史记录</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🏷</div>
+          <h3>标签体系</h3>
+          <p>YAML frontmatter + 标签，按项目/主题快速分类筛选</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🔄</div>
+          <h3>无缝接续</h3>
+          <p>下次对 Claude 说"继续 XX 项目"，自动读取历史文件继续讨论</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Architecture -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">🏗 <span>架构设计</span></h2>
+      <div class="arch-diagram">
+        <div class="arch-flow">
+          <div class="arch-node">
+            <div class="node-icon">🤖</div>
+            <div class="node-label">Claude Code</div>
+            <div class="node-desc">会话生成器</div>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node" style="border-color: var(--primary);">
+            <div class="node-icon">📝</div>
+            <div class="node-label">Markdown 文件</div>
+            <div class="node-desc">结构化记录</div>
+          </div>
+          <div class="arch-arrow">→</div>
+          <div class="arch-node">
+            <div class="node-icon">⛰</div>
+            <div class="node-label">Obsidian Vault</div>
+            <div class="node-desc">浏览/搜索/图谱</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Start -->
+  <section class="section" id="start">
+    <div class="container">
+      <h2 class="section-title">🚀 <span>快速开始</span></h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-number">1</div>
+          <div class="step-content">
+            <h3>克隆到 Obsidian Vault</h3>
+            <div class="code-block">
+              <pre><span class="comment"># 进入你的 Obsidian Vault</span>
+<span class="path">$</span> <span class="keyword">cd</span> /path/to/your/obsidian/vault
+<span class="path">$</span> git <span class="keyword">clone</span> https://github.com/Fei-ops267/chrono-context.git <span class="string">"Claude 会话记录"</span></pre>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-number">2</div>
+          <div class="step-content">
+            <h3>打开 Obsidian</h3>
+            <p>在你对应的 Vault 中即可看到 <code>Claude 会话记录/</code> 目录，含使用指南和模板</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-number">3</div>
+          <div class="step-content">
+            <h3>告诉 Claude</h3>
+            <p>在 Claude Code 中说 "继续 XX 项目" 或 "回溯关于 XX 的讨论"，Claude 会自动读取相应记录</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Project Structure -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title">📂 <span>目录结构</span></h2>
+      <div class="code-block">
+<pre><span class="path">Claude 会话记录/</span>
+├── <span class="keyword">0. 使用指南.md</span>              ← 使用说明
+├── <span class="keyword">1. 索引.md</span>                  ← 所有会话的索引目录
+├── <span class="keyword">会话/</span>                       ← 每次会话的完整记录
+│   └── YYYY-MM-DD HH-mm 主题.md
+├── <span class="keyword">项目/</span>                       ← 长期项目跟踪页
+│   └── 项目名称.md
+└── <span class="keyword">template/</span>                   ← 模板文件
+    ├── 0. 使用指南.md
+    ├── 1. 索引.md
+    ├── 会话模板.md
+    └── 项目模板.md</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="https://github.com/Fei-ops267/chrono-context">GitHub</a>
+        <a href="https://github.com/Fei-ops267/chrono-context/issues">Issues</a>
+        <a href="https://github.com/Fei-ops267/chrono-context/discussions">Discussions</a>
+        <a href="https://github.com/Fei-ops267/chrono-context/blob/master/CONTRIBUTING.md">Contributing</a>
+        <a href="https://github.com/Fei-ops267/chrono-context/blob/master/LICENSE">License</a>
+      </div>
+      <p>
+        Made with ❤️ ·
+        <a href="https://github.com/Fei-ops267">@Fei-ops267</a> ·
+        MIT License
+      </p>
+    </div>
+  </footer>
+
+</body>
+</html>
